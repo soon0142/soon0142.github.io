@@ -5,6 +5,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Vocabulary Bank</title>
     <link rel="stylesheet" href="style.css">
+    <script type="module">
+      import { createClient } from "https://esm.sh";
+
+   <!-- Replace "libsql://" with "https://" for browser connections -->
+  const db = createClient({
+    url: "libsql://vocab-soon0142.aws-us-west-2.turso.io",
+    authToken: "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9.eyJhIjoicnciLCJpYXQiOjE3OTcwNjA2ODcsImlkIjoiMDFhMjY5MTEtODEwMS03ZjUyLWIxYjYtMjkxY2ZhYWNjNzBjIiwia2lkIjoiY2J5aU42TU1tWjlMUWY5dTMxakJNb1BNNi1EVklwWmMyVFVoMTVpSzZnMCIsInJpZCI6IjlmMDhmZWFiLWIxZDItNDY3NS05YmI3LTljYjUwYWRiN2VmMiJ9.qsxJXm7wegcdB9KvQxzRmYzyfTiN-IxNrex_vbIhZOfYQ3-EmIlAiTPjByPiVH4c-i9gzaM8qwW4RG7F7wBpDA"
+  });
+
+  async function loadItems() {
+    const result = await db.execute("SELECT * FROM items");
+    console.log(result.rows);
+  }
+
+  loadItems();
+</script>
+
 </head>
 <body>
     <div class="container">
