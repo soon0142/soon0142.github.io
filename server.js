@@ -1,66 +1,84 @@
-const express = require('express');
-const sqlite3 = require('sqlite3').verbose();
-const path = require('path');
+import express from 'express';
+import cors from 'cors';
+import dotenv from 'dotenv';
+import { createClient } from '@libsql/client';
+
+dotenv.config();
 
 const app = express();
-const PORT = 3000;
+app.use(cors()); // Allows your GitHub Pages frontend to call this API
+app.use(express.json()); // Allows parsing JSON bodies from fetch() requests
 
-app.use(express.json());
-app.use(express.static(path.join(__dirname, 'public')));
-
-// Connect to SQLite database (creates vocab.db automatically)
-const db = new sqlite3.Database('./vocab.db', (err) => {
-    if (err) console.error('Database error:', err.message);
-    else console.log('Connected to SQLite database.');
+// 1. Connect to Turso
+const db = createClient({
+  url: process.env.TURSO_DATABASE_URL,
+  authToken: process.env.TURSO_AUTH_TOKEN,
 });
 
-// Create vocabulary table
-db.run(`
-    CREATE TABLE IF NOT EXISTS vocabulary (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        word TEXT NOT NULL,
-        part_of_speech TEXT,
-        definition TEXT NOT NULL,
-        example TEXT
-    )
+// 2. Create the table automatically if it doesn't exist
+await db.execute(`
+  CREATE TABLE IF NOT EXISTS words (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    word TEXT NOT NULL,
+    definition TEXT NOT NULL
+  )
 `);
 
-// Add a new word
-app.post('/api/words', (req, res) => {
-    const { word, part_of_speech, definition, example } = req.body;
-    if (!word || !definition) {
-        return res.status(400).json({ error: 'Word and definition are required.' });
-    }
-
-    const sql = `INSERT INTO vocabulary (word, part_of_speech, definition, example) VALUES (?, ?, ?, ?)`;
-    db.run(sql, [word.trim(), part_of_speech, definition.trim(), (example || '').trim()], function (err) {
-        if (err) return res.status(500).json({ error: err.message });
-        res.status(201).json({ id: this.lastID, word, part_of_speech, definition, example });
-    });
+// 3. GET all records
+app.get('/api/words', async (req, res) => {
+  try {
+    const result = await db.execute('SELECT * FROM words ORDER BY id DESC');
+    res.json(result.rows);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
-// Search or list all words
-app.get('/api/words', (req, res) => {
-    const search = req.query.q ? `%${req.query.q}%` : '%';
-    const sql = `
-        SELECT * FROM vocabulary 
-        WHERE word LIKE ? OR definition LIKE ? 
-        ORDER BY word ASC
-    `;
-    db.all(sql, [search, search], (err, rows) => {
-        if (err) return res.status(500).json({ error: err.message });
-        res.json(rows);
+// 4. POST (Add) a new record
+app.post('/api/words', async (req, res) => {
+  const { word, definition } = req.body;
+  try {
+    const result = await db.execute({
+      sql: 'INSERT INTO words (word, definition) VALUES (?, ?) RETURNING *',
+      args: [word, definition],
     });
+    res.status(201).json(result.rows[0]);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
-// Delete a word
-app.delete('/api/words/:id', (req, res) => {
-    db.run(`DELETE FROM vocabulary WHERE id = ?`, req.params.id, function (err) {
-        if (err) return res.status(500).json({ error: err.message });
-        res.json({ deleted: this.changes });
+// 5. PUT (Edit) an existing record
+app.put('/api/words/:id', async (req, res) => {
+  const { id } = req.params;
+  const { word, definition } = req.body;
+  try {
+    await db.execute({
+      sql: 'UPDATE words SET word = ?, definition = ? WHERE id = ?',
+      args: [word, definition, id],
     });
+    res.json({ message: 'Updated successfully' });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
+// 6. DELETE a record
+app.delete('/api/words/:id', async (req, res) => {
+  const { id } = req.params;
+  try {
+    await db.execute({
+      sql: 'DELETE FROM words WHERE id = ?',
+      args: [id],
+    });
+    res.json({ message: 'Deleted successfully' });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Start the server
+const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
-    console.log(`Server running at http://localhost:${PORT}`);
+  console.log(`Server running on http://localhost:${PORT}`);
 });
