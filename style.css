@@ -19,7 +19,7 @@ body {
 
 header {
     text-align: center;
-    margin-bottom: 2rem;
+    margin-bottom: 1.5rem;
 }
 
 header h1 {
@@ -27,12 +27,27 @@ header h1 {
     margin-bottom: 0.25rem;
 }
 
+header p {
+    color: #64748b;
+    font-size: 0.95rem;
+}
+
 .card {
     background: #fff;
     padding: 1.5rem;
     border-radius: 10px;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
-    margin-bottom: 2rem;
+    margin-bottom: 1.5rem;
+}
+
+.config-card summary {
+    font-weight: 600;
+    color: #1e293b;
+    cursor: pointer;
+}
+
+.config-form {
+    margin-top: 1rem;
 }
 
 .card h2 {
@@ -88,11 +103,26 @@ button:hover {
     background-color: #1d4ed8;
 }
 
+.secondary-btn {
+    background-color: #0f172a;
+}
+
+.secondary-btn:hover {
+    background-color: #334155;
+}
+
 #search-input {
     width: 100%;
     padding: 0.85rem 1rem;
-    margin-bottom: 1.25rem;
+    margin-bottom: 1rem;
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+}
+
+.status-msg {
+    text-align: center;
+    color: #64748b;
+    margin-bottom: 1rem;
+    font-size: 0.9rem;
 }
 
 .word-list {
