@@ -4,101 +4,16 @@
 const RAW_TURSO_URL = "libsql://vocab-soon0142.aws-us-west-2.turso.io"; 
 const TURSO_TOKEN = "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9.eyJhIjoicnciLCJpYXQiOjE3OTcwNjA2ODcsImlkIjoiMDFhMjY5MTEtODEwMS03ZjUyLWIxYjYtMjkxY2ZhYWNjNzBjIiwia2lkIjoiY2J5aU42TU1tWjlMUWY5dTMxakJNb1BNNi1EVklwWmMyVFVoMTVpSzZnMCIsInJpZCI6IjlmMDhmZWFiLWIxZDItNDY3NS05YmI3LTljYjUwYWRiN2VmMiJ9.qsxJXm7wegcdB9KvQxzRmYzyfTiN-IxNrex_vbIhZOfYQ3-EmIlAiTPjByPiVH4c-i9gzaM8qwW4RG7F7wBpDA";
 
+// Automatically converts libsql:// to https:// for browser fetch
 const TURSO_URL = RAW_TURSO_URL.trim().replace(/^libsql:\/\//, 'https://').replace(/\/$/, '');
 
 const vocabForm = document.getElementById('vocab-form');
-const exampleInput = document.getElementById('example');
-const checkGrammarBtn = document.getElementById('check-grammar-btn');
-const grammarFeedback = document.getElementById('grammar-feedback');
 const searchInput = document.getElementById('search-input');
 const wordList = document.getElementById('word-list');
 const statusMsg = document.getElementById('status-msg');
 
 // ==========================================
-// 2. GRAMMAR CHECKER (LANGUAGETOOL API)
-// ==========================================
-checkGrammarBtn.addEventListener('click', async () => {
-    const sentence = exampleInput.value.trim();
-    if (!sentence) {
-        grammarFeedback.hidden = false;
-        grammarFeedback.className = 'grammar-feedback warn';
-        grammarFeedback.textContent = 'Please type an example sentence first.';
-        return;
-    }
-
-    checkGrammarBtn.disabled = true;
-    checkGrammarBtn.textContent = 'Checking...';
-    grammarFeedback.hidden = true;
-
-    try {
-        const params = new URLSearchParams();
-        params.append('text', sentence);
-        params.append('language', 'en-US');
-
-        const response = await fetch('https://languagetool.org', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: params
-        });
-
-        if (!response.ok) throw new Error('Grammar service unavailable');
-
-        const data = await response.json();
-        grammarFeedback.hidden = false;
-
-        if (data.matches.length === 0) {
-            grammarFeedback.className = 'grammar-feedback ok';
-            grammarFeedback.textContent = '✅ Looks good! No grammar or spelling issues found.';
-        } else {
-            grammarFeedback.className = 'grammar-feedback warn';
-            grammarFeedback.innerHTML = '';
-
-            data.matches.forEach(match => {
-                const issueDiv = document.createElement('div');
-                issueDiv.className = 'grammar-issue';
-                const badText = sentence.substring(match.offset, match.offset + match.length);
-                const topSuggestion = match.replacements[0]?.value;
-
-                issueDiv.innerHTML = `⚠️ <strong>"${escapeHTML(badText)}"</strong>: ${escapeHTML(match.message)}`;
-
-                if (topSuggestion) {
-                    const fixBtn = document.createElement('button');
-                    fixBtn.type = 'button';
-                    fixBtn.className = 'apply-fix-btn';
-                    fixBtn.textContent = `Use "${topSuggestion}"`;
-                    fixBtn.addEventListener('click', () => {
-                        exampleInput.value =
-                            exampleInput.value.slice(0, match.offset) +
-                            topSuggestion +
-                            exampleInput.value.slice(match.offset + match.length);
-                        // Re-run check automatically after applying fix
-                        checkGrammarBtn.click();
-                    });
-                    issueDiv.appendChild(fixBtn);
-                }
-
-                grammarFeedback.appendChild(issueDiv);
-            });
-        }
-    } catch (err) {
-        grammarFeedback.hidden = false;
-        grammarFeedback.className = 'grammar-feedback warn';
-        grammarFeedback.textContent = `Could not check grammar: ${err.message}`;
-    } finally {
-        checkGrammarBtn.disabled = false;
-        checkGrammarBtn.textContent = '✨ Check Grammar';
-    }
-});
-
-// Hide feedback box if user clears the sentence
-exampleInput.addEventListener('input', () => {
-    if (!exampleInput.value.trim()) {
-        grammarFeedback.hidden = true;
-    }
-});
-
-// ==========================================
-// 3. CORE TURSO HTTP CONNECTION FUNCTION
+// 2. CORE TURSO HTTP CONNECTION FUNCTION
 // ==========================================
 async function executeSql(sql, args = []) {
     const formattedArgs = args.map(val => {
@@ -134,7 +49,7 @@ async function executeSql(sql, args = []) {
 }
 
 // ==========================================
-// 4. INITIALIZE TABLE & LOAD WORDS
+// 3. INITIALIZE TABLE & LOAD WORDS
 // ==========================================
 async function initAndLoad() {
     try {
@@ -196,14 +111,14 @@ async function loadWords(query = '') {
 }
 
 // ==========================================
-// 5. ADD, SEARCH, & DELETE EVENT LISTENERS
+// 4. ADD, SEARCH, & DELETE EVENT LISTENERS
 // ==========================================
 vocabForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     const word = document.getElementById('word').value.trim();
     const pos = document.getElementById('part-of-speech').value;
     const definition = document.getElementById('definition').value.trim();
-    const example = exampleInput.value.trim();
+    const example = document.getElementById('example').value.trim();
 
     if (!word || !definition) return;
 
@@ -213,7 +128,6 @@ vocabForm.addEventListener('submit', async (e) => {
             [word, pos, definition, example]
         );
         vocabForm.reset();
-        grammarFeedback.hidden = true;
         loadWords(searchInput.value);
     } catch (err) {
         alert(`Error saving word: ${err.message}`);
@@ -246,4 +160,5 @@ function escapeHTML(str) {
     }[tag]));
 }
 
+// Start the app
 initAndLoad();
