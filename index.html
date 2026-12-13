@@ -3,39 +3,32 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Vocabulary Bank</title>
+    <title>Vocabulary Bank (Turso Cloud SQLite)</title>
     <link rel="stylesheet" href="style.css">
-    <script type="module">
-      import { createClient } from "https://esm.sh";
-
-   <!-- Replace "libsql://" with "https://" for browser connections -->
-  const db = createClient({
-    url: "libsql://vocab-soon0142.aws-us-west-2.turso.io",
-    authToken: "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9.eyJhIjoicnciLCJpYXQiOjE3OTcwNjA2ODcsImlkIjoiMDFhMjY5MTEtODEwMS03ZjUyLWIxYjYtMjkxY2ZhYWNjNzBjIiwia2lkIjoiY2J5aU42TU1tWjlMUWY5dTMxakJNb1BNNi1EVklwWmMyVFVoMTVpSzZnMCIsInJpZCI6IjlmMDhmZWFiLWIxZDItNDY3NS05YmI3LTljYjUwYWRiN2VmMiJ9.qsxJXm7wegcdB9KvQxzRmYzyfTiN-IxNrex_vbIhZOfYQ3-EmIlAiTPjByPiVH4c-i9gzaM8qwW4RG7F7wBpDA"
-  });
-
-  async function loadItems() {
-    const result = await db.execute("SELECT * FROM items");
-    console.log(result.rows);
-  }
-
-  loadItems();
-</script>
-
 </head>
 <body>
     <div class="container">
         <header>
             <h1>📖 My Vocabulary Bank</h1>
-            <p>Add new English words and search your personal dictionary.</p>
+            <p>Synced via Turso Cloud SQLite &amp; hosted on GitHub Pages</p>
         </header>
+
+        <!-- Turso Credentials Setup -->
+        <details class="card config-card" id="config-panel" open>
+            <summary>⚙️ Turso Database Connection</summary>
+            <form id="config-form" class="config-form">
+                <input type="text" id="db-url" placeholder="Database URL (e.g., libsql://vocab-bank-user.turso.io)" required>
+                <input type="password" id="db-token" placeholder="Turso Auth Token" required>
+                <button type="submit" class="secondary-btn">Connect &amp; Save Locally</button>
+            </form>
+        </details>
 
         <!-- Add Word Form -->
         <section class="card">
             <h2>Add New Word</h2>
             <form id="vocab-form">
                 <div class="form-row">
-                    <input type="text" id="word" placeholder="Word (e.g., Ephemeral)" required>
+                    <input type="text" id="word" placeholder="Word (e.g., Serendipity)" required>
                     <select id="part-of-speech">
                         <option value="noun">Noun</option>
                         <option value="verb">Verb</option>
@@ -46,13 +39,14 @@
                 </div>
                 <textarea id="definition" placeholder="Definition..." rows="2" required></textarea>
                 <input type="text" id="example" placeholder="Example sentence (optional)">
-                <button type="submit">Save to Database</button>
+                <button type="submit" id="save-btn">Save to Turso</button>
             </form>
         </section>
 
-        <!-- Search & Word List -->
+        <!-- Search & Display -->
         <section class="search-section">
             <input type="text" id="search-input" placeholder="🔍 Search by word or definition...">
+            <div id="status-msg" class="status-msg"></div>
             <div id="word-list" class="word-list"></div>
         </section>
     </div>
