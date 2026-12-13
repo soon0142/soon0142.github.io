@@ -1,52 +1,31 @@
-const configPanel = document.getElementById('config-panel');
-const configForm = document.getElementById('config-form');
-const dbUrlInput = document.getElementById('db-url');
-const dbTokenInput = document.getElementById('db-token');
+// ==========================================
+// 1. PASTE YOUR TURSO CREDENTIALS HERE
+// ==========================================
+const RAW_TURSO_URL = "libsql://vocab-soon0142.aws-us-west-2.turso.io"; 
+const TURSO_TOKEN = "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9.eyJhIjoicnciLCJpYXQiOjE3OTcwNjA2ODcsImlkIjoiMDFhMjY5MTEtODEwMS03ZjUyLWIxYjYtMjkxY2ZhYWNjNzBjIiwia2lkIjoiY2J5aU42TU1tWjlMUWY5dTMxakJNb1BNNi1EVklwWmMyVFVoMTVpSzZnMCIsInJpZCI6IjlmMDhmZWFiLWIxZDItNDY3NS05YmI3LTljYjUwYWRiN2VmMiJ9.qsxJXm7wegcdB9KvQxzRmYzyfTiN-IxNrex_vbIhZOfYQ3-EmIlAiTPjByPiVH4c-i9gzaM8qwW4RG7F7wBpDA";
+
+// Automatically converts libsql:// to https:// for browser fetch
+const TURSO_URL = RAW_TURSO_URL.trim().replace(/^libsql:\/\//, 'https://').replace(/\/$/, '');
+
 const vocabForm = document.getElementById('vocab-form');
 const searchInput = document.getElementById('search-input');
 const wordList = document.getElementById('word-list');
 const statusMsg = document.getElementById('status-msg');
 
-// Load saved credentials from browser localStorage
-let tursoUrl = localStorage.getItem('turso_url') || '';
-let tursoToken = localStorage.getItem('turso_token') || '';
-
-if (tursoUrl && tursoToken) {
-    dbUrlInput.value = tursoUrl;
-    dbTokenInput.value = tursoToken;
-    configPanel.open = false;
-}
-
-// Save Turso credentials
-configForm.addEventListener('submit', (e) => {
-    e.preventDefault();
-    // Convert libsql:// to https:// for browser fetch
-    tursoUrl = dbUrlInput.value.trim().replace(/^libsql:\/\//, 'https://').replace(/\/$/, '');
-    tursoToken = dbTokenInput.value.trim();
-
-    localStorage.setItem('turso_url', tursoUrl);
-    localStorage.setItem('turso_token', tursoToken);
-    configPanel.open = false;
-    loadWords();
-});
-
-// Execute SQL query against Turso HTTP API
+// ==========================================
+// 2. CORE TURSO HTTP CONNECTION FUNCTION
+// ==========================================
 async function executeSql(sql, args = []) {
-    if (!tursoUrl || !tursoToken) {
-        statusMsg.textContent = 'Enter your Turso Database URL and Auth Token above to connect.';
-        return null;
-    }
-
     const formattedArgs = args.map(val => {
         if (val === null || val === undefined) return { type: 'null' };
         if (typeof val === 'number') return { type: 'integer', value: String(val) };
         return { type: 'text', value: String(val) };
     });
 
-    const response = await fetch(`${tursoUrl}/v2/pipeline`, {
+    const response = await fetch(`${TURSO_URL}/v2/pipeline`, {
         method: 'POST',
         headers: {
-            'Authorization': `Bearer ${tursoToken}`,
+            'Authorization': `Bearer ${TURSO_TOKEN}`,
             'Content-Type': 'application/json'
         },
         body: JSON.stringify({
@@ -58,7 +37,7 @@ async function executeSql(sql, args = []) {
     });
 
     if (!response.ok) {
-        throw new Error(`Turso API error: ${response.status}`);
+        throw new Error(`HTTP Error ${response.status}`);
     }
 
     const data = await response.json();
@@ -69,10 +48,29 @@ async function executeSql(sql, args = []) {
     return res.response.result;
 }
 
-// Fetch and render words
+// ==========================================
+// 3. INITIALIZE TABLE & LOAD WORDS
+// ==========================================
+async function initAndLoad() {
+    try {
+        statusMsg.textContent = 'Connecting to Turso...';
+        await executeSql(`
+            CREATE TABLE IF NOT EXISTS vocabulary (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                word TEXT NOT NULL,
+                part_of_speech TEXT,
+                definition TEXT NOT NULL,
+                example TEXT
+            )
+        `);
+        await loadWords();
+    } catch (err) {
+        statusMsg.textContent = `Connection failed: ${err.message}`;
+    }
+}
+
 async function loadWords(query = '') {
     try {
-        statusMsg.textContent = 'Loading from Turso...';
         const searchTerm = `%${query.trim()}%`;
         const result = await executeSql(
             `SELECT id, word, part_of_speech, definition, example 
@@ -81,8 +79,6 @@ async function loadWords(query = '') {
              ORDER BY word COLLATE NOCASE ASC`,
             [searchTerm, searchTerm]
         );
-
-        if (!result) return;
 
         wordList.innerHTML = '';
         statusMsg.textContent = '';
@@ -110,11 +106,13 @@ async function loadWords(query = '') {
             wordList.appendChild(div);
         });
     } catch (err) {
-        statusMsg.textContent = `Connection failed: ${err.message}`;
+        statusMsg.textContent = `Error loading words: ${err.message}`;
     }
 }
 
-// Add a new word
+// ==========================================
+// 4. ADD, SEARCH, & DELETE EVENT LISTENERS
+// ==========================================
 vocabForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     const word = document.getElementById('word').value.trim();
@@ -136,12 +134,10 @@ vocabForm.addEventListener('submit', async (e) => {
     }
 });
 
-// Live search
 searchInput.addEventListener('input', (e) => {
     loadWords(e.target.value);
 });
 
-// Delete a word
 wordList.addEventListener('click', async (e) => {
     if (e.target.classList.contains('delete-btn')) {
         const id = Number(e.target.dataset.id);
@@ -164,5 +160,5 @@ function escapeHTML(str) {
     }[tag]));
 }
 
-// Initial load
-loadWords();
+// Start the app
+initAndLoad();
