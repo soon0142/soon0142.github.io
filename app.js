@@ -1,3 +1,5 @@
+import { LocalLinter, binary } from 'https://unpkg.com';
+
 // ==========================================
 // 1. PASTE YOUR TURSO CREDENTIALS HERE
 // ==========================================
@@ -6,6 +8,7 @@ const TURSO_TOKEN = "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9.eyJhIjoicnciLCJpYXQiOj
 
 const TURSO_URL = RAW_TURSO_URL.trim().replace(/^libsql:\/\//, 'https://').replace(/\/$/, '');
 
+const linter = new LocalLinter({ binary });
 const vocabForm = document.getElementById('vocab-form');
 const exampleInput = document.getElementById('example');
 const checkGrammarBtn = document.getElementById('check-grammar-btn');
@@ -15,7 +18,7 @@ const wordList = document.getElementById('word-list');
 const statusMsg = document.getElementById('status-msg');
 
 // ==========================================
-// 2. GRAMMAR CHECKER (LANGUAGETOOL API)
+// 2. GRAMMAR CHECKER (Harper)
 // ==========================================
 checkGrammarBtn.addEventListener('click', async () => {
     const sentence = exampleInput.value.trim();
@@ -28,62 +31,45 @@ checkGrammarBtn.addEventListener('click', async () => {
 
     checkGrammarBtn.disabled = true;
     checkGrammarBtn.textContent = 'Checking...';
-    grammarFeedback.hidden = true;
 
     try {
-        const params = new URLSearchParams();
-        params.append('text', sentence);
-        params.append('language', 'en-US');
-
-        const response = await fetch('https://api.languagetool.org/v2/check', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: params
-        });
-
-        if (!response.ok) throw new Error('Grammar service unavailable');
-
-        const data = await response.json();
+        const lints = await linter.lint(sentence);
         grammarFeedback.hidden = false;
 
-        if (data.matches.length === 0) {
+        if (lints.length === 0) {
             grammarFeedback.className = 'grammar-feedback ok';
             grammarFeedback.textContent = '✅ Looks good! No grammar or spelling issues found.';
         } else {
             grammarFeedback.className = 'grammar-feedback warn';
             grammarFeedback.innerHTML = '';
 
-            data.matches.forEach(match => {
+            lints.forEach(lint => {
+                const span = lint.span();
+                const badText = sentence.slice(span.start, span.end);
+                const suggestions = lint.suggestions();
+                const topSuggestion = suggestions[0]?.get_replacement_text();
+
                 const issueDiv = document.createElement('div');
                 issueDiv.className = 'grammar-issue';
-                const badText = sentence.substring(match.offset, match.offset + match.length);
-                const topSuggestion = match.replacements[0]?.value;
+                issueDiv.innerHTML = `⚠️ <strong>"${escapeHTML(badText)}"</strong>: ${escapeHTML(lint.message())}`;
 
-                issueDiv.innerHTML = `⚠️ <strong>"${escapeHTML(badText)}"</strong>: ${escapeHTML(match.message)}`;
-
-                if (topSuggestion) {
+                if (topSuggestion !== undefined) {
                     const fixBtn = document.createElement('button');
                     fixBtn.type = 'button';
                     fixBtn.className = 'apply-fix-btn';
                     fixBtn.textContent = `Use "${topSuggestion}"`;
                     fixBtn.addEventListener('click', () => {
                         exampleInput.value =
-                            exampleInput.value.slice(0, match.offset) +
+                            exampleInput.value.slice(0, span.start) +
                             topSuggestion +
-                            exampleInput.value.slice(match.offset + match.length);
-                        // Re-run check automatically after applying fix
+                            exampleInput.value.slice(span.end);
                         checkGrammarBtn.click();
                     });
                     issueDiv.appendChild(fixBtn);
                 }
-
                 grammarFeedback.appendChild(issueDiv);
             });
         }
-    } catch (err) {
-        grammarFeedback.hidden = false;
-        grammarFeedback.className = 'grammar-feedback warn';
-        grammarFeedback.textContent = `Could not check grammar: ${err.message}`;
     } finally {
         checkGrammarBtn.disabled = false;
         checkGrammarBtn.textContent = '✨ Check Grammar';
