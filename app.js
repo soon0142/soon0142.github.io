@@ -56,7 +56,7 @@ checkGrammarBtn.addEventListener('click', async () => {
         // Render `errors` here (each error has .bad, .better, .description.en, .offset, .length)
 
 
-        grammarFeedback.hidden = false;
+        //grammarFeedback.hidden = false;
 
         if (data.matches.length === 0) {
             grammarFeedback.className = 'grammar-feedback ok';
