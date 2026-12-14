@@ -47,16 +47,7 @@ checkGrammarBtn.addEventListener('click', async () => {
 
         const data = await response.json();
 
-        // TextGears returns status: false if the key is invalid or quota is exceeded
-        if (!data.status) {
-            throw new Error(data.description || `API Error ${data.error_code}`);
-        }
-
-        const errors = data.response.errors;
-        // Render `errors` here (each error has .bad, .better, .description.en, .offset, .length)
-
-
-        //grammarFeedback.hidden = false;
+        grammarFeedback.hidden = false;
 
         if (data.matches.length === 0) {
             grammarFeedback.className = 'grammar-feedback ok';
