@@ -33,17 +33,29 @@ checkGrammarBtn.addEventListener('click', async () => {
     grammarFeedback.hidden = true;
 
     try {
-        const params = new URLSearchParams();
-        params.append('text', sentence);
-        params.append('language', 'en-US');
-
         const TEXTGEARS_KEY = "JVcdmxU19HGt3dJT";
-        const url = `https://textgears.com{encodeURIComponent(sentence)}&language=en-US&ai=true&key=${TEXTGEARS_KEY}`;
-        const response = await fetch(url);
+        const endpoint = "https://api.textgears.com/grammar";
+        const params = new URLSearchParams({
+            text: sentence,
+            language: "en-US",
+            ai: "true",
+            key: TEXTGEARS_KEY
+        });
 
-        if (!response.ok) throw new Error('Grammar service unavailable');
+        const response = await fetch(`${endpoint}?${params.toString()}`);
+        if (!response.ok) throw new Error(`HTTP error: ${response.status}`);
 
         const data = await response.json();
+
+        // TextGears returns status: false if the key is invalid or quota is exceeded
+        if (!data.status) {
+            throw new Error(data.description || `API Error ${data.error_code}`);
+        }
+
+        const errors = data.response.errors;
+        // Render `errors` here (each error has .bad, .better, .description.en, .offset, .length)
+
+
         grammarFeedback.hidden = false;
 
         if (data.matches.length === 0) {
