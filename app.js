@@ -5,7 +5,7 @@ const RAW_TURSO_URL = "libsql://vocab-soon0142.aws-us-west-2.turso.io";
 const TURSO_TOKEN = "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9.eyJhIjoicnciLCJpYXQiOjE3OTcwNjA2ODcsImlkIjoiMDFhMjY5MTEtODEwMS03ZjUyLWIxYjYtMjkxY2ZhYWNjNzBjIiwia2lkIjoiY2J5aU42TU1tWjlMUWY5dTMxakJNb1BNNi1EVklwWmMyVFVoMTVpSzZnMCIsInJpZCI6IjlmMDhmZWFiLWIxZDItNDY3NS05YmI3LTljYjUwYWRiN2VmMiJ9.qsxJXm7wegcdB9KvQxzRmYzyfTiN-IxNrex_vbIhZOfYQ3-EmIlAiTPjByPiVH4c-i9gzaM8qwW4RG7F7wBpDA";
 
 const TURSO_URL = RAW_TURSO_URL.trim().replace(/^libsql:\/\//, 'https://').replace(/\/$/, '');
-
+  
 const vocabForm = document.getElementById('vocab-form');
 const exampleInput = document.getElementById('example');
 const checkGrammarBtn = document.getElementById('check-grammar-btn');
@@ -34,7 +34,7 @@ checkGrammarBtn.addEventListener('click', async () => {
         const params = new URLSearchParams();
         params.append('text', sentence);
         params.append('language', 'en-US');
-
+         
         const response = await fetch('https://api.languagetool.org/v2/check', {
             method: 'POST',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
