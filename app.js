@@ -46,7 +46,7 @@ checkGrammarBtn.addEventListener('click', async () => {
         if (!response.ok) throw new Error(`HTTP error: ${response.status}`);
 
         const data = await response.json();
-
+           
         grammarFeedback.hidden = false;
 
         if (data.matches.length === 0) {
