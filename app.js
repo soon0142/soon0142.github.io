@@ -11,6 +11,93 @@ const vocabForm = document.getElementById('vocab-form');
 const searchInput = document.getElementById('search-input');
 const wordList = document.getElementById('word-list');
 const statusMsg = document.getElementById('status-msg');
+const exampleInput = document.getElementById('example');
+const checkGrammarBtn = document.getElementById('check-grammar-btn');
+const grammarFeedback = document.getElementById('grammar-feedback');
+
+// ==========================================
+// 1_1. GRAMMAR CHECKER (LANGUAGETOOL API)
+// ==========================================
+checkGrammarBtn.addEventListener('click', async () => {
+    const sentence = exampleInput.value.trim();
+    if (!sentence) {
+        grammarFeedback.hidden = false;
+        grammarFeedback.className = 'grammar-feedback warn';
+        grammarFeedback.textContent = 'Please type an example sentence first.';
+        return;
+    }
+
+    checkGrammarBtn.disabled = true;
+    checkGrammarBtn.textContent = 'Checking...';
+    grammarFeedback.hidden = true;
+
+    try {
+        const params = new URLSearchParams();
+        params.append('text', sentence);
+        params.append('language', 'en-US');
+
+        const response = await fetch('https://languagetool.org', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: params
+        });
+
+        if (!response.ok) throw new Error('Grammar service unavailable');
+
+        const data = await response.json();
+        grammarFeedback.hidden = false;
+
+        if (data.matches.length === 0) {
+            grammarFeedback.className = 'grammar-feedback ok';
+            grammarFeedback.textContent = '✅ Looks good! No grammar or spelling issues found.';
+        } else {
+            grammarFeedback.className = 'grammar-feedback warn';
+            grammarFeedback.innerHTML = '';
+
+            data.matches.forEach(match => {
+                const issueDiv = document.createElement('div');
+                issueDiv.className = 'grammar-issue';
+                const badText = sentence.substring(match.offset, match.offset + match.length);
+                const topSuggestion = match.replacements[0]?.value;
+
+                issueDiv.innerHTML = `⚠️ <strong>"${escapeHTML(badText)}"</strong>: ${escapeHTML(match.message)}`;
+
+                if (topSuggestion) {
+                    const fixBtn = document.createElement('button');
+                    fixBtn.type = 'button';
+                    fixBtn.className = 'apply-fix-btn';
+                    fixBtn.textContent = `Use "${topSuggestion}"`;
+                    fixBtn.addEventListener('click', () => {
+                        exampleInput.value =
+                            exampleInput.value.slice(0, match.offset) +
+                            topSuggestion +
+                            exampleInput.value.slice(match.offset + match.length);
+                        // Re-run check automatically after applying fix
+                        checkGrammarBtn.click();
+                    });
+                    issueDiv.appendChild(fixBtn);
+                }
+
+                grammarFeedback.appendChild(issueDiv);
+            });
+        }
+    } catch (err) {
+        grammarFeedback.hidden = false;
+        grammarFeedback.className = 'grammar-feedback warn';
+        grammarFeedback.textContent = `Could not check grammar: ${err.message}`;
+    } finally {
+        checkGrammarBtn.disabled = false;
+        checkGrammarBtn.textContent = '✨ Check Grammar';
+    }
+});
+
+// Hide feedback box if user clears the sentence
+exampleInput.addEventListener('input', () => {
+    if (!exampleInput.value.trim()) {
+        grammarFeedback.hidden = true;
+    }
+});
+
 
 // ==========================================
 // 2. CORE TURSO HTTP CONNECTION FUNCTION
