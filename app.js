@@ -40,7 +40,7 @@ checkGrammarBtn.addEventListener('click', async () => {
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
             body: params
         });
-
+  
         if (!response.ok) throw new Error('Grammar service unavailable');
 
         const data = await response.json();
