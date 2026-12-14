@@ -35,7 +35,7 @@ checkGrammarBtn.addEventListener('click', async () => {
         params.append('text', sentence);
         params.append('language', 'en-US');
 
-        const response = await fetch('https://languagetool.org', {
+        const response = await fetch('https://api.languagetool.org/v2/check', {
             method: 'POST',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
             body: params
