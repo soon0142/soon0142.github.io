@@ -14,8 +14,7 @@ const searchInput = document.getElementById('search-input');
 const wordList = document.getElementById('word-list');
 const statusMsg = document.getElementById('status-msg');
 
-const TEXTGEARS_KEY = "JVcdmxU19HGt3dJT";
-const url = `https://textgears.com{encodeURIComponent(sentence)}&language=en-US&ai=true&key=${TEXTGEARS_KEY}`;
+
 
 // ==========================================
 // 2. GRAMMAR CHECKER (LANGUAGETOOL API)
@@ -38,6 +37,8 @@ checkGrammarBtn.addEventListener('click', async () => {
         params.append('text', sentence);
         params.append('language', 'en-US');
 
+        const TEXTGEARS_KEY = "JVcdmxU19HGt3dJT";
+        const url = `https://textgears.com{encodeURIComponent(sentence)}&language=en-US&ai=true&key=${TEXTGEARS_KEY}`;
         const response = await fetch(url);
 
         if (!response.ok) throw new Error('Grammar service unavailable');
