@@ -40,7 +40,7 @@ checkGrammarBtn.addEventListener('click', async () => {
 
       
        const response = await fetch(url);
-      
+       
         
         if (!response.ok) throw new Error('Grammar service unavailable');
 
