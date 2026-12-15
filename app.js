@@ -40,7 +40,8 @@ checkGrammarBtn.addEventListener('click', async () => {
             key: TEXTGEARS_KEY
         });
 
-        const response = await fetch(`https://textgears.com{params.toString()}`);
+        const apiUrl = "https://api.textgears.com/grammar?" + params.toString();
+        const response = await fetch(apiUrl);
 
         if (!response.ok) throw new Error('Grammar service unavailable');
 
