@@ -15,8 +15,10 @@ const wordList = document.getElementById('word-list');
 const statusMsg = document.getElementById('status-msg');
 
 // ==========================================
-// 2. GRAMMAR CHECKER (LANGUAGETOOL API)
+// 2. GRAMMAR CHECKER (TEXTGEARS API)
 // ==========================================
+const TEXTGEARS_KEY = "JVcdmxU19HGt3dJT";
+
 checkGrammarBtn.addEventListener('click', async () => {
     const sentence = exampleInput.value.trim();
     if (!sentence) {
@@ -31,35 +33,44 @@ checkGrammarBtn.addEventListener('click', async () => {
     grammarFeedback.hidden = true;
 
     try {
-        const params = new URLSearchParams();
-        params.append('text', sentence);
-        params.append('language', 'en-US');
-         
-        const response = await fetch('https://api.languagetool.org/v2/check', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: params
+        const params = new URLSearchParams({
+            text: sentence,
+            language: 'en-US',
+            ai: 'true',
+            key: TEXTGEARS_KEY
         });
-  
+
+        const response = await fetch(`https://textgears.com{params.toString()}`);
+
         if (!response.ok) throw new Error('Grammar service unavailable');
 
         const data = await response.json();
+
+        // Check if TextGears returned an API-level error (e.g., invalid key or quota limit)
+        if (!data.status) {
+            throw new Error(data.description || `API Error ${data.error_code}`);
+        }
+
+        const errors = data.response.errors || [];
         grammarFeedback.hidden = false;
 
-        if (data.matches.length === 0) {
+        if (errors.length === 0) {
             grammarFeedback.className = 'grammar-feedback ok';
             grammarFeedback.textContent = '✅ Looks good! No grammar or spelling issues found.';
         } else {
             grammarFeedback.className = 'grammar-feedback warn';
             grammarFeedback.innerHTML = '';
 
-            data.matches.forEach(match => {
+            errors.forEach(err => {
                 const issueDiv = document.createElement('div');
                 issueDiv.className = 'grammar-issue';
-                const badText = sentence.substring(match.offset, match.offset + match.length);
-                const topSuggestion = match.replacements[0]?.value;
+                
+                // TextGears provides .bad, .description.en, and .better (array of suggestions)
+                const badText = err.bad || sentence.substring(err.offset, err.offset + err.length);
+                const message = err.description?.en || 'Grammar or spelling issue';
+                const topSuggestion = err.better?.[0];
 
-                issueDiv.innerHTML = `⚠️ <strong>"${escapeHTML(badText)}"</strong>: ${escapeHTML(match.message)}`;
+                issueDiv.innerHTML = `⚠️ <strong>"${escapeHTML(badText)}"</strong>: ${escapeHTML(message)}`;
 
                 if (topSuggestion) {
                     const fixBtn = document.createElement('button');
@@ -68,9 +79,9 @@ checkGrammarBtn.addEventListener('click', async () => {
                     fixBtn.textContent = `Use "${topSuggestion}"`;
                     fixBtn.addEventListener('click', () => {
                         exampleInput.value =
-                            exampleInput.value.slice(0, match.offset) +
+                            exampleInput.value.slice(0, err.offset) +
                             topSuggestion +
-                            exampleInput.value.slice(match.offset + match.length);
+                            exampleInput.value.slice(err.offset + err.length);
                         // Re-run check automatically after applying fix
                         checkGrammarBtn.click();
                     });
